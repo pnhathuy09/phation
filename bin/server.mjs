@@ -4,29 +4,27 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
-import { ENTRIES, CATEGORIES, search, get, summary, suggest, add, STANDARD, CORE, STANDARD_VERSION, standardSection, install, TOOLS, getCode, motionBlock, requirePro, FREE } from '../lib.mjs'
+import { ENTRIES, CATEGORIES, search, get, summary, suggest, add, STANDARD, CORE, STANDARD_VERSION, standardSection, install, TOOLS, full, motionBlock, requirePro, licenseKey, FREE } from '../lib.mjs'
 
 const server = new McpServer(
-  { name: 'phation', version: '0.2.0' },
+  { name: 'phation', version: '0.3.0' },
   {
     instructions:
       'Phation: tested React + Motion interactions, a motion standard and a frame-by-frame audit. Work token-lean. ' +
       'For any motion task: search_motions → add_motion (writes the file to disk; never retype it) → edit only its MOTION object, copy and styles → audit_motion, fix blockers, re-run. ' +
       'A Studio link (…/m/<slug>?…) goes in add_motion `from`. get_motion returns the spec and MOTION values; pass code: true only if you must read the source. ' +
-      'The MCP server is part of Phation Pro (license key via `npx phation login <key>` or PHATION_KEY). Without a key every tool answers with the Pro message: tell the user once, then point them to the free CLI (`npx phation search`, `show`, `init`, and `add` for the free entries). ' +
+      'No key needed to search, use the standard, or read and add the free motions. Lines marked "Pro" need a license for their spec, values and source, and so do audit_motion and animate_ui (`npx phation login <key>` or PHATION_KEY). If a tool answers with the Pro message, tell the user once, offer the closest free motion, and carry on. ' +
       'Rules: get_standard returns the ~600-token core; ask for one section ("springs", "recipes", "accessibility") when you need more, "all" only if asked. ' +
       'To animate the user\'s existing screens: animate_ui (plan) → confirm roles → animate_ui apply → audit_motion. Report the values you used and any rule you broke on purpose.',
   },
 )
 const text = v => ({ content: [{ type: 'text', text: typeof v === 'string' ? v : JSON.stringify(v, null, 2) }] })
 // one line per entry: what the model needs to choose, nothing more
-const line = e => `${e.slug} · ${e.name} · ${e.category}${(e.tags || []).length ? ' · ' + e.tags.join(', ') : ''}`
+const line = e => `${e.slug} · ${e.name} · ${e.category}${(e.tags || []).length ? ' · ' + e.tags.join(', ') : ''}${e.free || licenseKey() ? '' : ' · Pro'}`
 const fail = m => ({ content: [{ type: 'text', text: m }], isError: true })
-// Every MCP tool is Pro. The server still starts and lists its tools without a key, so hosts and registries can inspect it.
-const FREE_CLI = `\nFree without a key: npx phation search <words> · npx phation show <slug> · npx phation init <agent> · npx phation add <slug> for the free entries (${FREE.join(', ')}).`
-const pro = fn => async (args, extra) => { try { await requirePro() } catch (e) { return fail(e.message + FREE_CLI) } return fn(args, extra) }
-const register = server.registerTool.bind(server)
-server.registerTool = (name, config, handler) => register(name, config, pro(handler))
+// Free without a key (0.3.0): search, list, the standard, and the spec and source of the free entries. Pro: spec and source of the rest, audit_motion, animate_ui.
+const FREE_HINT = `\nFree without a key, with specs and source: ${FREE.join(', ')}. Offer the closest free one.`
+const pro = fn => async (args, extra) => { try { await requirePro() } catch (e) { return fail(e.message) } return fn(args, extra) }
 
 server.registerTool('list_motions', {
   title: 'List motions',
@@ -42,7 +40,7 @@ server.registerTool('search_motions', {
   annotations: { readOnlyHint: true },
 }, async ({ query, category, limit }) => {
   const hits = search(query, { category, limit: limit ?? 4 })
-  return hits.length ? text(hits.map(h => `${h.slug} · ${h.name} · ${h.category}\n  ${String(h.description).split(/(?<=\.)\s/)[0]}`).join('\n')) : text(`Nothing matched "${query}". Try list_motions, or describe the UI element (button, sheet, list, price, cursor).`)
+  return hits.length ? text(hits.map(h => `${h.slug} · ${h.name} · ${h.category}${get(h.slug)?.free || licenseKey() ? '' : ' · Pro'}\n  ${String(h.description).split(/(?<=\.)\s/)[0]}`).join('\n')) : text(`Nothing matched "${query}". Try list_motions, or describe the UI element (button, sheet, list, price, cursor).`)
 })
 
 server.registerTool('get_motion', {
@@ -53,10 +51,12 @@ server.registerTool('get_motion', {
 }, async ({ slug, code }) => {
   const e = get(slug)
   if (!e) return fail(`No entry "${slug}".${suggest(slug).length ? ' Did you mean: ' + suggest(slug).join(', ') + '?' : ''}`)
-  const head = [`${e.slug} · ${e.name} · ${e.file}`, e.description, `spec: ${Object.entries(e.spec).map(([k, v]) => `${k} ${v}`).join(' · ')}`,
-    `deps: ${(e.dependencies || []).join(', ')}${(e.assets || []).length ? ` · media: ${e.assets.join(', ')}` : ''}`, '', motionBlock(e)].join('\n')
+  let f
+  try { f = await full(e) } catch (err) { return fail(`${e.slug} · ${e.name} · Pro\n${e.description}\nPreview: https://phation.app/m/${e.slug}\n\n${err.message}${FREE_HINT}`) }
+  const head = [`${e.slug} · ${e.name} · ${e.file}`, e.description, `spec: ${Object.entries(f.spec).map(([k, v]) => `${k} ${v}`).join(' · ')}`,
+    `deps: ${(e.dependencies || []).join(', ')}${(e.assets || []).length ? ` · media: ${e.assets.join(', ')}` : ''}`, '', motionBlock(f)].join('\n')
   if (!code) return text(`${head}\n\n(add_motion writes the file; pass code: true to read the source.)`)
-  try { return text(`${head}\n\n// ${e.file}\n${await getCode(e)}`) } catch (err) { return fail(`${head}\n\n${err.message}`) }
+  return text(`${head}\n\n// ${e.file}\n${f.code}`)
 })
 
 server.registerTool('add_motion', {
@@ -72,7 +72,7 @@ server.registerTool('add_motion', {
   },
   annotations: { destructiveHint: false, idempotentHint: true },
 }, async args => {
-  try { return text(await add(args.slug, args)) } catch (e) { return fail(e.message) }
+  try { return text(await add(args.slug, args)) } catch (e) { return fail(/Phation Pro/.test(e.message) ? e.message + FREE_HINT : e.message) }
 })
 
 server.registerTool('get_standard', {
@@ -98,7 +98,7 @@ server.registerTool('install_standard', {
 
 server.registerTool('audit_motion', {
   title: 'Audit the motion of a page',
-  description: 'Play a page in headless Chrome with the given actions, trace every element per frame and score the motion (PASS ≥ 85, no blockers). Returns each issue with time, element and the fix. 15–40 s; the page must be running.',
+  description: 'Pro. Play a page in headless Chrome with the given actions, trace every element per frame and score the motion (PASS ≥ 85, no blockers). Returns each issue with time, element and the fix. 15–40 s; the page must be running.',
   inputSchema: {
     url: z.string().url(),
     actions: z.array(z.string()).optional().describe('click:<sel> hover:<sel> focus:<sel> scroll:<px> drag:<sel>:dx,dy hold:<sel>:ms key:<Key> type:<sel>:text wait:<ms>'),
@@ -109,18 +109,18 @@ server.registerTool('audit_motion', {
     json: z.boolean().optional().describe('Add raw JSON'),
   },
   annotations: { readOnlyHint: true, openWorldHint: true },
-}, async args => {
+}, pro(async args => {
   try {
     const { audit, formatReport } = await import('../audit.mjs')
     const r = await audit(args.url, args)
     if (r.status === 'ERROR') return fail(formatReport(r))
     return { content: [{ type: 'text', text: formatReport(r) }, ...(args.json ? [{ type: 'text', text: JSON.stringify(r) }] : [])] }
   } catch (e) { return fail(e.message) }
-})
+}))
 
 server.registerTool('animate_ui', {
   title: 'Animate the user\'s own UI',
-  description: 'Read a .jsx/.tsx file or folder, name each part (button, card, sheet, modal, tabs, toggle, list, number…) and map it to a Phation recipe under one Feel. ' +
+  description: 'Pro. Read a .jsx/.tsx file or folder, name each part (button, card, sheet, modal, tabs, toggle, list, number…) and map it to a Phation recipe under one Feel. ' +
     'Default: plan only (~15 tokens a part). apply: true writes <file>.animated.tsx (write: true edits in place), adds one MOTION object and data-phation hooks, and returns only the changed lines; then run audit_motion with the listed actions. ' +
     'Parts marked "⚠ check" are guesses: confirm or fix them with roles: { "<line>": "<role>" }.',
   inputSchema: {
@@ -133,9 +133,9 @@ server.registerTool('animate_ui', {
     projectRoot: z.string().optional(),
   },
   annotations: { destructiveHint: false },
-}, async args => {
+}, pro(async args => {
   try { const { animate } = await import('../animate/index.mjs'); return text(animate(args.path, args).text) } catch (e) { return fail(e.message) }
-})
+}))
 
 server.registerResource('standard', 'phation://standard', { title: 'Phation Standard', description: 'Rules for product UI motion by Pham Huy', mimeType: 'text/markdown' },
   async uri => ({ contents: [{ uri: uri.href, mimeType: 'text/markdown', text: STANDARD }] }))

@@ -1,7 +1,7 @@
 {
   "name": "phation",
   "mcpName": "io.github.pnhathuy09/phation",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Phation: production-ready interactions for React + Motion, as an MCP server and a CLI.",
   "type": "module",
   "license": "MIT",

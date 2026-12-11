@@ -16,20 +16,23 @@ Ask an agent to "animate the add-to-cart flow" and you usually get hard cuts, li
 - **The Phation Standard**: a short set of motion rules (springs, curves, durations, stagger, accessibility) that the agent loads in every session.
 - **A library of real interactions** it can search, read and drop into your project: React + Motion components with their exact spring and timing values.
 
-It runs as a free **CLI**, and with Phation Pro as an **MCP server** for Claude Code, Cursor, Codex, Windsurf and VS Code. A few components are free and MIT, in [`components/`](components).
+It runs as an **MCP server** for Claude Code, Cursor, Codex, Windsurf and VS Code, and as a **CLI**. Both are free to use, no key needed, with 24 components free and MIT, in [`components/`](components).
 
 ## Install
 
 ```bash
-# Free: the CLI
+# Claude Code
+claude mcp add phation -- npx -y phation mcp
+
+# Cursor · Windsurf · VS Code (MCP config)
+{ "command": "npx", "args": ["-y", "phation", "mcp"] }
+
+# No agent: the CLI
 npx phation search "price counter"
 npx phation add buy-morph          # a free component, no key needed
 
-# Pro: the MCP server (Claude Code)
-claude mcp add phation -e PHATION_KEY=<license-key> -- npx -y phation mcp
-
-# Pro: Cursor · Windsurf · VS Code (MCP config)
-{ "command": "npx", "args": ["-y", "phation", "mcp"], "env": { "PHATION_KEY": "<license-key>" } }
+# Pro, in either: add PHATION_KEY=<license-key> to the environment, or once
+npx phation login <license-key>
 ```
 
 Node 18 or newer.
@@ -63,7 +66,7 @@ A taste of what is inside: one spring family for the whole product.
 
 ## MCP tools
 
-The MCP server is part of Phation Pro. Without a key it still starts and lists its tools, and each call answers with how to get a license.
+Free without a key, except where marked Pro.
 
 | Tool | What it does |
 |---|---|
@@ -71,10 +74,10 @@ The MCP server is part of Phation Pro. Without a key it still starts and lists i
 | `install_standard` | Writes the rules into the project for the agent you use |
 | `search_motions` | Finds interactions by what they should do or feel like ("calm bottom sheet", "make the price feel alive") |
 | `list_motions` | Every interaction, optionally for one category |
-| `get_motion` | Spec, `MOTION` values, dependencies and media of one interaction (about 200 tokens) |
-| `add_motion` | Writes the component into your project |
-| `animate_ui` | Animates your own screens: maps each part of a .jsx/.tsx file to a motion recipe under one Feel |
-| `audit_motion` | Records a page frame by frame and scores its motion: layout jumps, low contrast, missing reduced motion |
+| `get_motion` | Spec, `MOTION` values, dependencies and media of one interaction, about 200 tokens (Pro outside the free list) |
+| `add_motion` | Writes the component into your project (Pro for components outside the free list) |
+| `animate_ui` (Pro) | Animates your own screens: maps each part of a .jsx/.tsx file to a motion recipe under one Feel |
+| `audit_motion` (Pro) | Records a page frame by frame and scores its motion: layout jumps, low contrast, missing reduced motion |
 
 Outputs are kept small on purpose: a typical "add a rolling price to the cart" task costs about 2.8k tokens end to end.
 
@@ -83,10 +86,10 @@ Outputs are kept small on purpose: a typical "add a rolling price to the cart" t
 ```bash
 npx phation list [category]          # browse
 npx phation search <words>           # find by intent
-npx phation show <slug>              # spec + MOTION values
+npx phation show <slug>              # spec + MOTION values (Pro outside the free list)
 npx phation init <agent>             # install the Standard
 npx phation add <slug>               # write the component into src/motion (free entries: no key)
-npx phation add --from "<studio link>"   # Pro: with the values you tuned in the Studio
+npx phation add --from "<studio link>"   # with the values you tuned in the Studio
 npx phation audit <url> [--do click:#buy]   # Pro: score the motion of a page
 npx phation animate <file|folder>    # Pro: plan motion for your own screens
 ```
@@ -97,10 +100,30 @@ These ship with their full source under MIT. Use them, change them, ship them.
 
 | Component | What it does |
 |---|---|
-| [`buy-morph`](components/BuyMorph.jsx) | Buy button that folds into a spinner, lands a check, then opens back into its label |
-| [`hold-redeem`](components/HoldRedeem.jsx) | Hold to redeem: the fill grows while pressed and drains if you let go early |
-| [`scroll-text-reveal`](components/ScrollTextReveal.jsx) | Each character brightens from grey to white as the paragraph scrolls up |
-| [`nav-letter-roll`](components/NavLetterRoll.jsx) | Nav links whose letters roll up one by one on hover |
+| [`voice-vortex`](components/VoiceVortex.jsx) | A soft spectral ring breathes around the mic |
+| [`rotary-deck`](components/RotaryDeck.jsx) | Cards fan on a circle behind the headline and turn slowly |
+| [`optical-agent`](components/OpticalAgent.jsx) | Two glass lenses orbit on a figure-eight above a frosted card while a pearl light leak on the left rim follows the pointer |
+| [`acrylic-arc`](components/AcrylicArc.jsx) | Sixteen acrylic cards on a curve, out-of-focus by distance |
+| [`holo-metrics`](components/HoloMetrics.jsx) | Six gradient glass metric cards ride one continuous position: drag or scroll and it coasts with momentum, drifts on its own, and snaps to the nearest card when drift is off |
+| [`point-cloud-morph`](components/PointCloudMorph.jsx) | A 3D cloud of 2,200 points and glowing nodes holds one form at a time: a # of small cubes, a swallowtail butterfly, a faceted bolt, a crystal cluster or your own image |
+| [`globe-telemetry`](components/GlobeTelemetry.jsx) | A Fibonacci-lattice globe of 3,200 dots, land kept and the ocean thinned to a graticule, lit and sized by depth |
+| [`gooey-voice`](components/GooeyVoice.jsx) | Tap the mic: the light capsule springs out into a live waveform pill while the cancel droplet is pushed out to the right and settles beside it, still joined by a thin liquid neck |
+| [`swiss-stack`](components/SwissStack.jsx) | Six photo collection cards in one cascading stack |
+| [`thinking-suite`](components/ThinkingSuite.jsx) | Six circular telemetry loaders drawn on canvas: latitude scan, harmonic beads, telemetry pulses, equaliser, orbital aperture and quantum lattice |
+| [`light-dimmer`](components/LightDimmer.jsx) | A tall pill slider dims the room photo: fill follows the finger 1:1, the room darkens and warms, and overshoot springs back |
+| [`swipe-cards`](components/SwipeCards.jsx) | A deck of profile cards: the front one follows the finger and tilts from a pivot below it, “add” or “nah” blooms in with the drag, and past the threshold it is thrown off along its own arc while the next card rises on a soft spring |
+| [`glyph-matrix`](components/GlyphMatrix.jsx) | A subject is sampled for brightness and redrawn every frame out of glyphs |
+| [`tilt-glare`](components/TiltGlare.jsx) | A photo card that turns toward the pointer in real 3D |
+| [`swipe-confirm`](components/SwipeConfirm.jsx) | Slide to pay |
+| [`glass-grid`](components/GlassGrid.jsx) | Three blurred lights sit under 72 frosted tiles and lean toward the pointer |
+| [`ai-aura-input`](components/AuraInput.jsx) | The prompt bar glows brightest on one side and that peak swings toward the pointer |
+| [`scrub-chart`](components/ScrubChart.jsx) | Drag across the chart and a dot rides the line on a follow spring while the balance, change and date read out live |
+| [`snap-slider`](components/SnapSlider.jsx) | Drag the thumb and a value bubble rides above it, leaning into the drag with its speed; the ticks near the thumb grow as it passes |
+| [`buy-morph`](components/BuyMorph.jsx) | The button becomes its own progress indicator: it folds into a circle, spins, lands a check with one beat, then opens back into the label |
+| [`text-on-path`](components/TextOnPath.jsx) | A line of type that rides a wave |
+| [`split-flap`](components/SplitFlap.jsx) | A departures board |
+| [`bento-expand`](components/BentoExpand.jsx) | A 2 × 2 bento where the hovered tile takes more of the grid |
+| [`donut-explode`](components/DonutExplode.jsx) | Spending as a donut |
 
 Each one needs `react` and `motion`. Add one with `npx phation add <slug>`, or copy the file.
 
@@ -108,10 +131,9 @@ Each one needs `react` and `motion`. Add one with `npx phation add <slug>`, or c
 
 | Free | Pro |
 |---|---|
-| The Phation Standard and `init` for every agent | The MCP server |
-| `list`, `search`, `show`: specs and `MOTION` values | `add` for every component in the library |
-| The free components, with source (MIT) | `audit` and `animate` |
-| Explore and tune every interaction live at [phation.app](https://phation.app) | |
+| The MCP server and CLI: search the whole library | Spec, `MOTION` values and source of every component |
+| The Phation Standard and `init` for every agent | `audit`: score the motion of a page |
+| 24 components, with spec, `MOTION` values and source (MIT) | `animate`: motion for your own screens |
 
 This repository contains the CLI, the MCP server, the Standard and the free components. **It ships no Pro component source**: with a license, `add` fetches it from phation.app. Plans are at [phation.app/pricing](https://phation.app/pricing).
 

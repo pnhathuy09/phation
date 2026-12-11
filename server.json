@@ -8,12 +8,12 @@
     "source": "github"
   },
   "websiteUrl": "https://phation.app",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "phation",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "transport": {
         "type": "stdio"
       },
@@ -26,8 +26,8 @@
       "environmentVariables": [
         {
           "name": "PHATION_KEY",
-          "description": "Phation Pro license key. Every MCP tool needs it; without it the server starts and each tool answers with how to get a license.",
-          "isRequired": true,
+          "description": "Optional Phation Pro license key. Not needed to search, use the motion standard, or read and add the free motions; it unlocks the specs and source of every other motion, the audit and animate_ui.",
+          "isRequired": false,
           "isSecret": true
         }
       ]

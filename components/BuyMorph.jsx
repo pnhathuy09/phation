@@ -104,7 +104,7 @@ const GLOW_CSS = `@property --ga { syntax: '<angle>'; initial-value: 0deg; inher
 export function MorphButton({ state = 'idle', onClick, children, width = 220, height = 52, color = PILL, accent = '#178a4a', glow = 0, values }) {
   const m = { ...MOTION, ...values }
   const x = useSpring(0, m.magnet), y = useSpring(0, m.magnet)
-  const pull = e => { if (reduce || e.pointerType !== 'mouse') return; const r = e.currentTarget.getBoundingClientRect(); x.set((e.clientX - r.left - r.width / 2) * 0.3); y.set((e.clientY - r.top - r.height / 2) * 0.3) }
+  const pull = e => { if (reduce || e.pointerType !== 'mouse') return; const r = e.currentTarget.getBoundingClientRect(), k = r.width / (e.currentTarget.offsetWidth || r.width) || 1; x.set((e.clientX - r.left - r.width / 2) / k * 0.3); y.set((e.clientY - r.top - r.height / 2) / k * 0.3) } // ÷ stage scale
   const round = state !== 'idle', s = v => v / 1000
   const [down, setDown] = useState(false)
   // MotionConfig reducedMotion="user" only covers transforms: the width morph has to be cut by hand.

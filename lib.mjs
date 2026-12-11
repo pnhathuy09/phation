@@ -7,7 +7,7 @@ import { fileURLToPath } from 'url'
 import { decodeValues, applyValues, slugOfLink } from './share.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-// The published package carries data/entries.json: metadata, specs and MOTION values, no source. A local checkout of the
+// The published package carries data/entries.json: free entries whole; Pro entries without spec, MOTION values or source. A local checkout of the
 // library also has data/entries.full.json (with source); PHATION_REMOTE=1 ignores it to test the published behaviour.
 const FULL = path.join(HERE, 'data/entries.full.json')
 const LOCAL = fs.existsSync(FULL) && !process.env.PHATION_REMOTE
@@ -20,7 +20,7 @@ export const SITE = 'https://phation.app'
 const API = process.env.PHATION_API || SITE
 
 // ---------------- Pro license ----------------
-// Free (CLI): list, search, show (spec + MOTION values), the standard, init, add for free entries. Pro: the MCP server, add/source for the rest, audit, animate.
+// Free: list, search, the standard, init; show and add (spec, MOTION values, source) for free entries. The MCP server is free for the same things. Pro: the same for the rest, audit, animate.
 // The key comes from PHATION_KEY or ~/.config/phation/license.json (written by `phation login <key>`).
 const CONF = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'phation', 'license.json')
 const readConf = () => { try { return JSON.parse(fs.readFileSync(CONF, 'utf8')) } catch { return null } }
@@ -52,11 +52,13 @@ export async function requirePro() {
   const d = await api('/api/source?check=1', key)
   if (c?.key === key) fs.writeFileSync(CONF, JSON.stringify({ ...c, kind: d.kind, until: d.until, checked: Date.now() }, null, 2), { mode: 0o600 })
 }
-/** An entry's React source: local in a library checkout, otherwise from phation.app with the Pro key. */
-export async function getCode(e) {
-  if (e.code) return e.code
-  return (await api(`/api/source?slug=${encodeURIComponent(e.slug)}`)).code
+/** An entry with its spec and source: in the package for free entries (and a library checkout), otherwise from phation.app with the Pro key. */
+export async function full(e) {
+  if (e.code) return e
+  const d = await api(`/api/source?slug=${encodeURIComponent(e.slug)}`)
+  return { ...e, code: d.code, spec: d.spec || {} }
 }
+export const getCode = async e => (await full(e)).code
 export const motionBlock = e => e.motion ?? ((e.code || '').match(/^export const MOTION = \{[\s\S]*?\n\}/m) || [''])[0]
 
 // Words people use for a feeling, mapped to the words entries use for the mechanism.
@@ -81,7 +83,7 @@ export function search(query = '', { category, limit = 8 } = {}) {
   const q = words(query), expanded = new Set(q)
   for (const w of q) for (const x of FEEL[w] || FEEL[w.replace(/s$/, '')] || []) expanded.add(x)
   const scored = ENTRIES.filter(e => !category || norm(e.category) === norm(category)).map(e => {
-    const fields = [[e.name, 4], [(e.tags || []).join(' '), 3], [e.category, 2], [e.hint || '', 1], [e.description, 1.5], [Object.entries(e.spec).flat().join(' '), 1], [e.from, 0.5]]
+    const fields = [[e.name, 4], [(e.tags || []).join(' '), 3], [e.category, 2], [e.hint || '', 1], [e.description, 1.5], [Object.entries(e.spec || {}).flat().join(' '), 1], [e.from, 0.5]]
     let score = 0
     for (const t of expanded) {
       const direct = q.includes(t) ? 1 : 0.35

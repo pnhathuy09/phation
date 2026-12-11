@@ -8,9 +8,9 @@
 //   phation standard [section]                                       print the standard (or one section, e.g. springs)
 //   phation audit <url> [--do click:#buy]… [--root main] [--mobile] [--dark] [--json] [--shots dir] [--no-reduced]
 //   phation animate <file|folder> [--feel snappy] [--only press] [--role 12=button] [--apply] [--write]   animate your own UI
-//   phation mcp                                                       start the MCP server (stdio) · Pro
-//   phation login <license-key> | logout | whoami                     Pro: MCP server, add (non-free entries), audit, animate (https://phation.app/pricing)
-import { ENTRIES, CATEGORIES, search, get, suggest, add, summary, install, standardSection, TOOLS, login, logout, licenseKey, requirePro, motionBlock } from '../lib.mjs'
+//   phation mcp                                                       start the MCP server (stdio)
+//   phation login <license-key> | logout | whoami                     Pro: add (non-free entries), audit, animate (https://phation.app/pricing)
+import { ENTRIES, CATEGORIES, search, get, suggest, add, summary, install, standardSection, TOOLS, login, logout, licenseKey, requirePro, motionBlock, full } from '../lib.mjs'
 
 const [cmd, ...rest] = process.argv.slice(2)
 const flag = (n, d) => { const i = rest.indexOf(`--${n}`); return i < 0 ? d : rest[i + 1] }
@@ -38,8 +38,11 @@ switch (cmd) {
     const e = get(args[0])
     if (!e) { console.error(`No entry "${args[0]}".${suggest(args[0] || '').length ? ' Did you mean: ' + suggest(args[0]).join(', ') + '?' : ''}`); process.exit(1) }
     console.log(`${e.name} · ${e.category}\n${e.description}\n`)
-    for (const [k, v] of Object.entries(e.spec)) console.log(`  ${k.padEnd(16)} ${v}`)
-    if (motionBlock(e)) console.log(`\n${motionBlock(e)}`)
+    try {
+      const f = await full(e)
+      for (const [k, v] of Object.entries(f.spec)) console.log(`  ${k.padEnd(16)} ${v}`)
+      if (motionBlock(f)) console.log(`\n${motionBlock(f)}`)
+    } catch (err) { console.log(`  Preview: https://phation.app/m/${e.slug}\n  Spec and values: ${err.message}`) }
     console.log(`\n  file  ${e.file} · needs ${e.dependencies.join(', ')}${e.assets.length ? ` · ${e.assets.length} media file(s)` : ''}`)
     console.log(`  add   npx phation add ${e.slug}  (${e.free ? 'free, MIT' : 'Pro'})`)
     break

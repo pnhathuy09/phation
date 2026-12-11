@@ -1,6 +1,6 @@
 # Installing the Phation MCP server (for AI agents)
 
-Phation is a local stdio MCP server published on npm as `phation`. It needs Node 18 or newer. The MCP server is part of Phation Pro: ask the user for their license key (from https://phation.app/pricing) and put it in `PHATION_KEY`. Without a key the server starts, but every tool answers with how to get a license.
+Phation is a local stdio MCP server published on npm as `phation`. It needs Node 18 or newer. No key is needed to search, use the motion standard, or read and add the free components. A Phation Pro license (https://phation.app/pricing) in `PHATION_KEY` unlocks the rest: ask for one only if the user has it.
 
 ## 1. Add the server
 
@@ -11,8 +11,7 @@ Add this entry to the MCP settings file (for Cline: `cline_mcp_settings.json`):
   "mcpServers": {
     "phation": {
       "command": "npx",
-      "args": ["-y", "phation", "mcp"],
-      "env": { "PHATION_KEY": "<license-key>" }
+      "args": ["-y", "phation", "mcp"]
     }
   }
 }
@@ -27,4 +26,4 @@ Call the `get_standard` tool with no arguments. It returns the core Phation moti
 ## 3. Optional
 
 - `install_standard` writes the rules into the current project for the agent in use. Run it only if the user asks.
-- If the user has no license, the free CLI still works in a terminal: `npx phation search <words>`, `npx phation show <slug>`, `npx phation init <agent>`, and `npx phation add <slug>` for the free components (buy-morph, hold-redeem, scroll-text-reveal, nav-letter-roll).
+- With a Pro license, add `"env": { "PHATION_KEY": "<license-key>" }` to the entry above.
